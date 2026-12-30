@@ -18,13 +18,13 @@ Measured with `tests/evaluate.py`, which replaces Claude with a stand-in.
 
 | Detector | Takeovers caught | Normal cases falsely flagged |
 |---|---|---|
-| detect.py | 2 of 5 | 1 of 5 |
+| detect.py | 3 of 5 | 1 of 5 |
 | cloudtrail.py | 3 of 4 | 2 of 4 |
 
 The sample is small and hand-written, so these figures do not describe real-world accuracy.
 
 ## Known gaps
-- Slow guessing and guesses from several addresses can be missed.
+- Slow guessing can be missed. cloudtrail.py can also miss guesses from several addresses.
 - A real user with repeated typos, or an administrator creating a key for someone else, can be flagged.
 - Pattern-based redaction can miss data.
 - The `vulnerable-lab` local model returned planted demo text. The fallback now uses a different model; `vulnerable-lab` itself is unchanged.

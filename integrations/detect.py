@@ -33,7 +33,7 @@ def parse(line):
         return None
 
 def detect(lines):
-    failures = {}  # source address -> recent failed lines
+    failures = {}  # ("source", address) or ("user", name) -> recent failures
     alerts, events, unread = [], 0, 0
     for number, line in enumerate(lines):
         event = parse(line)
@@ -42,15 +42,20 @@ def detect(lines):
             continue
         events += 1
         time, result, user, source = event
-        recent = [f for f in failures.get(source, []) if time - f[0] <= WINDOW]
+        keys = (("source", source), ("user", user))
+        recent = {}  # line number -> failure from this address OR for this account
+        for key in keys:
+            failures[key] = [f for f in failures.get(key, []) if time - f[0] <= WINDOW]
+            recent.update({f[1]: f for f in failures[key]})
         if result == "failed":
-            recent.append((time, line))
+            for key in keys:
+                failures[key].append((time, number, line))
         elif len(recent) >= THRESHOLD:
             later = [x for x in lines[number + 1:] if re.search(rf"(?<![\w$]){re.escape(user)}(?![\w$])", x)]
-            alerts.append([f[1] for f in recent] + [line] + later[:20]
+            alerts.append([recent[n][2] for n in sorted(recent)] + [line] + later[:20]
                           + ([f"({len(later) - 20} more lines not shown)"] if len(later) > 20 else []))
-            recent = []
-        failures[source] = recent
+            for key in keys:
+                failures[key] = []
     return alerts, events, unread
 
 raw = Path(sys.argv[1]).read_bytes()
