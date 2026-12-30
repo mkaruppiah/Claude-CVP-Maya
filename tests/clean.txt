@@ -1,0 +1,2 @@
+﻿2026-12-30T09:00:02 sshd failed password for devuser from 192.0.2.10
+2026-12-30T09:00:09 sshd accepted password for devuser from 192.0.2.10
