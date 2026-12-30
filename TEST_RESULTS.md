@@ -1,37 +1,36 @@
-﻿# Test Results
+﻿# Test results (31 December 2026)
 
-Tested with made-up data on a personal Claude Pro account. Manual results reflect the code at the time of each run.
+Made-up data only, on one Windows computer. Claude was used through a personal Claude Pro account. This is a learning prototype, not a production monitoring system.
 
-## Code
-| File | Purpose |
+## Workflow check
+| Check | Result |
 |---|---|
-| integrations/detect.py | Flags repeated failed logins followed by a success |
-| integrations/winlog.py | Converts Windows events 4625, 4624, 4720 from CSV |
-| integrations/triage.py | Claude review of a log |
-| integrations/chat.py | Security questions, with local Ollama fallback |
-| integrations/claude_pro.py | Calls Claude Code with tools turned off |
-| tests/ | Automated tests and sample data |
+| Automated tests | 15 of 15 passed |
+| Clean login and CloudTrail samples | No alerts, nothing sent to Claude |
+| OpenSSH-style and Windows attack samples | Alerts raised and explained |
+| CloudTrail attack sample | Alerts raised and explained |
+| Redaction of an email and token | Masked |
+| Chat fallback to Ollama (llama3.2:3b) | Answered |
+| triage.py | Not rerun after the latest changes |
 
-## Manual test cases
-| ID | Test case | Result |
+## Detection and false alarms
+Measured with `tests/evaluate.py`, which replaces Claude with a stand-in.
+
+| Detector | Takeovers caught | Normal cases falsely flagged |
 |---|---|---|
-| TC01 | Failed logins, success, new account | Passed |
-| TC02 | Clean log raises no alert | Passed |
-| TC03 | Windows events | Passed |
-| TC04 | Standard OpenSSH log | Passed (Claude review not run) |
-| TC05 | Claude triage of a log | Passed on earlier version |
-| TC06 | Chat question to Claude | Passed, before proxy fix |
-| TC07 | Claude unavailable during an alert | Passed |
-| TC08 | Direct question to Ollama | Passed |
-| TC09 | Chat falls back to Ollama | Passed |
-| TC10 | No secrets in vulnerable-lab model answer | Failed: demo secret appeared |
-| TC11 | Dependency scan | Passed |
-| TC12 | API key search before first commit | Passed |
-| TC13 | Code review by Claude Code | No critical or high; 5 medium, 6 low, all addressed |
+| detect.py | 2 of 5 | 1 of 5 |
+| cloudtrail.py | 3 of 4 | 2 of 4 |
 
-## Automated tests
-10 of 10 passed: attack alert, clean log, OpenSSH lines, bad line, unknown format,
-unusual account name, data-block injection, long log, UTF-16 input, control characters.
+The sample is small and hand-written, so these figures do not describe real-world accuracy.
 
-## Not tested
-Accuracy and false-positive rates, live enterprise logs, penetration testing (out of scope).
+## Known gaps
+- Slow guessing and guesses from several addresses can be missed.
+- A real user with repeated typos, or an administrator creating a key for someone else, can be flagged.
+- Pattern-based redaction can miss data.
+- The `vulnerable-lab` local model returned planted demo text. The fallback now uses a different model; `vulnerable-lab` itself is unchanged.
+
+## Code review
+Claude Code reported 0 critical, 0 high, 5 medium and 6 low findings. All 11 are addressed.
+
+## Not done
+Testing on real logs and penetration testing.
