@@ -1,4 +1,4 @@
-﻿import os
+import os
 import subprocess
 import tempfile
 import unicodedata
@@ -33,6 +33,15 @@ def ask_claude(question):
     if result.returncode != 0:
         raise RuntimeError(clean(f"Claude Code error: {result.stderr or result.stdout}"))
     return clean(result.stdout)
+
+from redact import redact
+
+_send = ask_claude
+
+
+def ask_claude(question):
+    return _send(redact(question))  # every Claude call is masked first
+
 
 if __name__ == "__main__":
     import sys
