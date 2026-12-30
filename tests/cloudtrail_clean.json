@@ -1,0 +1,4 @@
+﻿{"Records": [
+ {"eventTime":"2026-12-30T09:00:02Z","eventName":"ConsoleLogin","sourceIPAddress":"192.0.2.10","userIdentity":{"userName":"devuser"},"responseElements":{"ConsoleLogin":"Failure"}},
+ {"eventTime":"2026-12-30T09:00:09Z","eventName":"ConsoleLogin","sourceIPAddress":"192.0.2.10","userIdentity":{"userName":"devuser"},"responseElements":{"ConsoleLogin":"Success"}}
+]}
