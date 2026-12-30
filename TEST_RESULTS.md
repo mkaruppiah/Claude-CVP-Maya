@@ -11,7 +11,7 @@ Made-up data only, on one Windows computer. Claude was used through a personal C
 | CloudTrail attack sample | Alerts raised and explained |
 | Redaction of an email and token | Masked |
 | Chat fallback to Ollama (llama3.2:3b) | Answered |
-| triage.py | Not rerun after the latest changes |
+| triage.py | Rerun; assessment produced |
 
 ## Detection and false alarms
 Measured with `tests/evaluate.py`, which replaces Claude with a stand-in.
