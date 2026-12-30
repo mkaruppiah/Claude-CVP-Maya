@@ -39,16 +39,26 @@ def detect(records):
     for when, event in sorted(usable, key=lambda pair: pair[0]):
         name, source = event["eventName"], event.get("sourceIPAddress", "-")
         if name == "ConsoleLogin":
-            recent = [f for f in failures.get(source, []) if when - f[0] <= WINDOW]
+            user = field(event, "userIdentity", "userName")
+            keys = [("source", source)]
+            if user and user != "HIDDEN_DUE_TO_SECURITY_REASONS":
+                keys.append(("user", user))
+            recent = {}  # failures from this address OR for this account
+            for key in keys:
+                failures[key] = [f for f in failures.get(key, []) if when - f[0] <= WINDOW]
+                recent.update({id(f): f for f in failures[key]})
             result = field(event, "responseElements", "ConsoleLogin")
             if result == "Failure":
-                recent.append((when, summary(event)))
+                entry = (when, summary(event), source)
+                for key in keys:
+                    failures[key].append(entry)
             elif result == "Success" and len(recent) >= THRESHOLD:
+                found = sorted(recent.values(), key=lambda f: f[0])
                 alerts.append(("Failed console logins, then success",
-                               [f[1] for f in recent] + [summary(event)]))
-                suspects.add(source)
-                recent = []
-            failures[source] = recent
+                               [f[1] for f in found] + [summary(event)]))
+                suspects.update([source] + [f[2] for f in found])
+                for key in keys:
+                    failures[key] = []
         elif name == "CreateAccessKey" and not event.get("errorCode"):
             caller = field(event, "userIdentity", "userName")
             target = field(event, "requestParameters", "userName") or caller
