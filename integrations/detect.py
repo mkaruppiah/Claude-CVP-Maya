@@ -4,33 +4,61 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from claude_pro import ask_claude, clean
 
-EVENT = re.compile(r"^(\S+) (?:sshd|windows) (failed|accepted) \S+ for (\S+) from (\S+)", re.IGNORECASE)
+SIMPLE = re.compile(
+    r"^(\S+) (?:sshd|windows) (failed|accepted) \S+ for (\S+) from (\S+)", re.IGNORECASE)
+# The user name is greedy, so the last "from ... port" wins over a fake one inside a name.
+OPENSSH = re.compile(
+    r"^(\d{4}-\d\d-\d\dT\S+|[A-Z][a-z]{2} +\d+ [\d:]{8}) \S+ sshd(?:-session)?\[\d+\]: "
+    r"(Failed|Accepted) \S+ for (?:invalid user )?(.+) from (\S+) port \d+ ssh2(?::.*)?$")
+LOOKS_LIKE_LOGIN = re.compile(r"\b(failed|accepted)\b", re.IGNORECASE)
 THRESHOLD = 3
 WINDOW = timedelta(minutes=5)
 
+def read_time(stamp):
+    if stamp[0].isdigit():
+        time = datetime.fromisoformat(stamp)
+    else:  # classic syslog has no year, so assume this one
+        time = datetime.strptime(f"{datetime.now().year} {stamp}", "%Y %b %d %H:%M:%S")
+    return time.astimezone().replace(tzinfo=None) if time.tzinfo else time
+
+def parse(line):
+    match = SIMPLE.match(line) or OPENSSH.match(line)
+    if not match:
+        return None
+    stamp, result, user, source = match.groups()
+    try:
+        return read_time(stamp), result.lower(), user, source
+    except ValueError:
+        return None
+
 def detect(lines):
     failures = {}  # source address -> recent failed lines
-    alerts = []
+    alerts, events, unread = [], 0, 0
     for number, line in enumerate(lines):
-        match = EVENT.match(line)
-        if not match:
+        event = parse(line)
+        if not event:
+            unread += bool(LOOKS_LIKE_LOGIN.search(line))
             continue
-        stamp, result, user, source = match.groups()
-        time = datetime.fromisoformat(stamp)
+        events += 1
+        time, result, user, source = event
         recent = [f for f in failures.get(source, []) if time - f[0] <= WINDOW]
-        if result.lower() == "failed":
+        if result == "failed":
             recent.append((time, line))
         elif len(recent) >= THRESHOLD:
             later = [x for x in lines[number + 1:] if re.search(rf"\b{re.escape(user)}\b", x)]
             alerts.append([f[1] for f in recent] + [line] + later[:20])
             recent = []
         failures[source] = recent
-    return alerts
+    return alerts, events, unread
 
 text = Path(sys.argv[1]).read_text(encoding="utf-8-sig", errors="replace")
-alerts = detect(text.splitlines())
-if not alerts:
-    print("No alerts. Nothing sent to Claude.")
+alerts, events, unread = detect(text.splitlines())
+if unread:
+    print(f"WARNING: {unread} line(s) look like logins but could not be read.")
+if not events:
+    print("WARNING: no login events recognised. This is NOT a clean result.")
+elif not alerts:
+    print(f"No alerts in {events} login event(s). Nothing sent to Claude.")
 
 for alert in alerts:
     evidence = clean("\n".join(alert))
