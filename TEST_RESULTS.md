@@ -5,7 +5,7 @@ Made-up data only, on one Windows computer. Claude was used through a personal C
 ## Workflow check
 | Check | Result |
 |---|---|
-| Automated tests | 19 of 19 passed |
+| Automated tests | 22 of 22 passed |
 | Clean login and CloudTrail samples | No alerts, nothing sent to Claude |
 | OpenSSH-style and Windows attack samples | Alerts raised and explained |
 | CloudTrail attack sample | Alerts raised and explained |

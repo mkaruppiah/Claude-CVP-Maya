@@ -43,6 +43,13 @@ def ask_claude(question):
     return _send(redact(question))  # every Claude call is masked first
 
 
+from pseudonym import mask, unmask
+_send_masked = ask_claude
+
+def ask_claude(question):
+    masked, names = mask(redact(question))  # real names and addresses stay local
+    return unmask(_send_masked(masked), names)
+
 if __name__ == "__main__":
     import sys
     question = " ".join(sys.argv[1:]) or "Explain enterprise cloud security architecture."
