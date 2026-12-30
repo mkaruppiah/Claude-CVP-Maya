@@ -1,4 +1,7 @@
-﻿import json
+import urllib.request
+# Never send local Ollama prompts through a system proxy.
+urllib.request.install_opener(urllib.request.build_opener(urllib.request.ProxyHandler({})))
+import json
 import subprocess
 import urllib.request
 from pathlib import Path

@@ -46,8 +46,9 @@ def detect(lines):
         if result == "failed":
             recent.append((time, line))
         elif len(recent) >= THRESHOLD:
-            later = [x for x in lines[number + 1:] if re.search(rf"\b{re.escape(user)}\b", x)]
-            alerts.append([f[1] for f in recent] + [line] + later[:20])
+            later = [x for x in lines[number + 1:] if re.search(rf"(?<![\w$]){re.escape(user)}(?![\w$])", x)]
+            alerts.append([f[1] for f in recent] + [line] + later[:20]
+                          + ([f"({len(later) - 20} more lines not shown)"] if len(later) > 20 else []))
             recent = []
         failures[source] = recent
     return alerts, events, unread
