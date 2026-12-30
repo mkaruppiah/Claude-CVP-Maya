@@ -1,14 +1,16 @@
-﻿"""Turn a CSV of Windows logon events into lines that detect.py reads."""
+"""Turn a CSV of Windows logon events into lines that detect.py reads."""
 import csv
 import re
 import sys
+import unicodedata
 
 RESULT = {"4625": "failed", "4624": "accepted"}
 
 
 def safe(value):
     # Account names can be chosen by an attacker: no spaces or line breaks.
-    return re.sub(r"\s+", "_", (value or "").strip()) or "-"
+    text = re.sub(r"\s+", "_", (value or "").strip())
+    return "".join(c for c in text if not unicodedata.category(c).startswith("C")) or "-"
 
 
 def convert(rows):
