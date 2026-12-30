@@ -21,3 +21,7 @@ Small defensive security tools that use Claude through a Claude Pro login.
 - Analyse only logs you are authorised to use; remove secrets and personal data first.
 - Never commit .env or API keys.
 - The Claude login is personal; do not share it.
+
+See [TEST_RESULTS.md](TEST_RESULTS.md).
+
+Personal learning project. Not affiliated with or endorsed by Anthropic, and not an official CVP assessment.
